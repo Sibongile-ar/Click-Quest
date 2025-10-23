@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from "react";
 import 'bootstrap/dist/css/bootstrap.min.css';
-import Header from "./Components/Header";
-import GameArea from "./Components/GameArea";
+import Header from "./components/Header";
+import GameArea from "./components/GameArea";
 import Shop from "./Components/Shop";
-import Footer from "./Components/Footer";
+import Footer from "./components/Footer";
 
 export default function App() {
  const [coins, setCoins] = useState(0);
  const [coinsPerClick, setCoinsPerClick] = useState(1);
  const [upgradeCost, setUpgradeCost] = useState(10);
+ const [multiplierCost, setMultiplierCost] = useState(100);
  const [achievement, setAchievement] = useState("");
  const [message, setMessage] = useState("");
 
@@ -21,15 +22,16 @@ export default function App() {
      setCoins(savedData.coins || 0);
      setCoinsPerClick(savedData.coinsPerClick || 1);
      setUpgradeCost(savedData.upgradeCost || 10);
+     setMultiplierCost(savedData.multiplierCost || 100); // restore multiplier cost
    }
  }, []);
 
  useEffect(() => {
    localStorage.setItem(
      "clickQuestData",
-     JSON.stringify({ coins, coinsPerClick, upgradeCost })
+     JSON.stringify({ coins, coinsPerClick, upgradeCost, multiplierCost })
    );
- }, [coins, coinsPerClick, upgradeCost]);
+ }, [coins, coinsPerClick, upgradeCost, multiplierCost]);
 
  useEffect(() => {
    if (coins >= 500) setAchievement("🏆 Click Master!");
@@ -51,7 +53,18 @@ export default function App() {
    }
  }, [teleportMode]);
 
- const handleClick = () => setCoins((prev) => prev + coinsPerClick);
+ // Adding a click sound
+ const playClickSound = () => {
+   const audio = new Audio("public/birds-in-pet-shop-58663.mp3");
+   audio.volume = 0.4;
+   audio.play();
+ };
+
+ const handleClick = () => {
+   playClickSound(); 
+   setCoins((prev) => prev + coinsPerClick);
+ };
+
  const handleUpgrade = () => {
    if (coins >= upgradeCost) {
      setCoins((prev) => prev - upgradeCost);
@@ -60,10 +73,22 @@ export default function App() {
    }
  };
 
+ // Multiplier for the upgrade handler
+ const handleMultiplierUpgrade = () => {
+   if (coins >= multiplierCost) {
+     setCoins((prev) => prev - multiplierCost);
+     setCoinsPerClick((prev) => prev * 2);
+     setMultiplierCost((prev) => Math.floor(prev * 2.5));
+     setMessage("🔥 Multiplier Upgrade! Coins per click doubled!");
+     setTimeout(() => setMessage(""), 3000);
+   }
+ };
+
  const handleReset = () => {
    setCoins(0);
    setCoinsPerClick(1);
    setUpgradeCost(10);
+   setMultiplierCost(100);
    setAchievement("");
    setMessage("");
    localStorage.removeItem("clickQuestData");
@@ -85,7 +110,13 @@ export default function App() {
      )}
 
      <GameArea onClick={handleClick} isEvasive={level >= 3} teleportMode={teleportMode} />
-     <Shop coins={coins} upgradeCost={upgradeCost} onUpgrade={handleUpgrade} />
+     <Shop
+       coins={coins}
+       upgradeCost={upgradeCost}
+       multiplierCost={multiplierCost}
+       onUpgrade={handleUpgrade}
+       onMultiplierUpgrade={handleMultiplierUpgrade}
+     />
      <Footer onReset={handleReset} />
    </div>
  );
